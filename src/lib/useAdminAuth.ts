@@ -24,11 +24,19 @@ export function useAdminAuth() {
   }
 
   function authFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-      ...options,
-      headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` }
-    });
+  if (!token) {
+    router.push('/admin/login');
+    return Promise.reject(new Error('Authentication required'));
   }
+
+  return fetch(url, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: `Bearer ${token}`
+    }
+  });
+}
 
   return { token, ready, logout, authFetch };
 }

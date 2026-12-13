@@ -81,9 +81,23 @@ export default function AddVehiclePage() {
         const uploadFd = new FormData();
         selectedFiles.forEach(f => uploadFd.append('images', f));
         const uploadRes = await authFetch('/api/upload', { method: 'POST', body: uploadFd });
-        const uploadData = await uploadRes.json();
-        if (!uploadRes.ok) throw new Error(uploadData.error || 'Image upload failed');
-        imageUrls = uploadData.urls;
+        const uploadData: {
+  error?: string;
+  urls?: string[];
+} = await uploadRes.json();
+
+if (!uploadRes.ok) {
+  throw new Error(uploadData.error || 'Image upload failed');
+}
+
+if (
+  !Array.isArray(uploadData.urls) ||
+  !uploadData.urls.every((url) => typeof url === 'string')
+) {
+  throw new Error('Invalid image upload response');
+}
+
+imageUrls = uploadData.urls;
       }
 
       const features = ((fd.get('features') as string) || '').split(',').map(f => f.trim()).filter(Boolean);
@@ -112,8 +126,13 @@ const payload = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to publish');
+     const data: {
+  error?: string;
+} = await res.json();
+
+if (!res.ok) {
+  throw new Error(data.error || 'Failed to publish');
+}
 
       setStatus({ ok: true, msg: 'Vehicle published successfully!' });
       form.reset();

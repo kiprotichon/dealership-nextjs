@@ -1,6 +1,9 @@
+
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
 import { verifyAdminToken } from '@/lib/auth';
+
+export const runtime = 'nodejs';
 
 const ALLOWED_FIELDS = [
   'make',
@@ -17,45 +20,108 @@ const ALLOWED_FIELDS = [
   'condition',
   'description',
   'status',
-  'featured'
+  'featured',
 ];
 
-// PUT /api/vehicles/id/[id]  (admin only - partial update)
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+// PUT /api/vehicles/id/[id] (admin only - partial update)
+export async function PUT(
+  req: NextRequest,
+  { params }: RouteContext
+) {
   const admin = verifyAdminToken(req);
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  if (!admin) {
+    return NextResponse.json(
+      { error: 'Unauthorized' },
+      { status: 401 }
+    );
+  }
 
   try {
-    const body = await req.json();
-    const data: Record<string, any> = {};
-    for (const key of ALLOWED_FIELDS) {
-      if (body[key] !== undefined) data[key] = body[key];
-    }
-    if (!Object.keys(data).length) {
-      return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
+    const { id: rawId } = await params;
+    const id = Number(rawId);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return NextResponse.json(
+        { error: 'Invalid vehicle ID' },
+        { status: 400 }
+      );
     }
 
-    const vehicle = await prisma.vehicle.update({
-      where: { id: Number(params.id) },
-      data
-    });
-    return NextResponse.json(vehicle);
-  } catch (err) {
-    console.error(err);
-    return NextResponse.json({ error: 'Failed to update vehicle' }, { status: 500 });
+ const body = (await req.json()) as Record<string, unknown>;
+const data: Record<string, unknown> = {};
+
+for (const key of ALLOWED_FIELDS) {
+  if (body[key] !== undefined) {
+    data[key] = body[key];
   }
 }
 
-// DELETE /api/vehicles/id/[id]  (admin only)
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+    if (!Object.keys(data).length) {
+      return NextResponse.json(
+        { error: 'No valid fields to update' },
+        { status: 400 }
+      );
+    }
+
+    const prisma = await getPrisma();
+
+    const vehicle = await prisma.vehicle.update({
+      where: { id },
+      data,
+    });
+
+    return NextResponse.json(vehicle);
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { error: 'Failed to update vehicle' },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE /api/vehicles/id/[id] (admin only)
+export async function DELETE(
+  req: NextRequest,
+  { params }: RouteContext
+) {
   const admin = verifyAdminToken(req);
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  if (!admin) {
+    return NextResponse.json(
+      { error: 'Unauthorized' },
+      { status: 401 }
+    );
+  }
 
   try {
-    await prisma.vehicle.delete({ where: { id: Number(params.id) } });
+    const { id: rawId } = await params;
+    const id = Number(rawId);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return NextResponse.json(
+        { error: 'Invalid vehicle ID' },
+        { status: 400 }
+      );
+    }
+
+    const prisma = await getPrisma();
+
+    await prisma.vehicle.delete({
+      where: { id },
+    });
+
     return NextResponse.json({ message: 'Vehicle deleted' });
   } catch (err) {
     console.error(err);
-    return NextResponse.json({ error: 'Failed to delete vehicle' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Failed to delete vehicle' },
+      { status: 500 }
+    );
   }
 }

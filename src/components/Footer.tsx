@@ -38,7 +38,7 @@ const socialLinks = [
 
 export default function Footer() {
   return (
-    <footer className="mt-16 border-t-4 border-accent bg-primary text-gray-300">
+  <footer className="border-t-4 border-accent bg-primary text-gray-300">
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
 
@@ -157,7 +157,7 @@ export default function Footer() {
           </ul>
 
           <a
-            href="https://maps.app.goo.gl/CowR3S71fgrVZDjd8"
+           href="https://maps.app.goo.gl/vYyRfWT2ZG4t5Vxe8"
             target="_blank"
             rel="noreferrer"
             className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-accent transition-colors hover:text-white"
@@ -176,7 +176,7 @@ export default function Footer() {
           <div className="flex items-start gap-3 text-sm">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
 
-            <div>
+            <div>=
               <p className="font-semibold text-white">
                 Monday – Saturday
               </p>

@@ -374,7 +374,7 @@ ${message}
             </div>
 
             <a
-              href="https://maps.app.goo.gl/CowR3S71fgrVZDjd8"
+              href="https://maps.app.goo.gl/vYyRfWT2ZG4t5Vxe8"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex w-fit items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-bold text-primary transition hover:bg-yellow-400"
@@ -388,7 +388,7 @@ ${message}
           <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
             <iframe
               title="Daily Bazaar location on Google Maps"
-              src="https://www.google.com/maps?q=Ngong+Road,+Nairobi,+Kenya&output=embed"
+              src="https://www.google.com/maps?q=-1.300530,36.752528&z=17&output=embed"
               width="100%"
               height="420"
               style={{ border: 0 }}

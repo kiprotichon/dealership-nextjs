@@ -62,8 +62,8 @@ export default function DashboardPage() {
           throw new Error('Unable to load dashboard data.');
         }
 
-        const statsData = await statsResponse.json();
-        const vehiclesData = await vehiclesResponse.json();
+        const statsData: Stats = await statsResponse.json();
+        const vehiclesData: VehicleRow[] = await vehiclesResponse.json();
 
         if (!cancelled) {
           setStats(statsData);

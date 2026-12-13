@@ -1,7 +1,9 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
 import { verifyAdminToken } from '@/lib/auth';
+
+export const runtime = 'nodejs';
 
 // Validate inquiry ID
 function getInquiryId(id: string) {
@@ -14,10 +16,14 @@ function getInquiryId(id: string) {
   return inquiryId;
 }
 
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
 // PUT /api/inquiries/[id] (admin only)
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: RouteContext
 ) {
   const admin = verifyAdminToken(req);
 
@@ -29,7 +35,8 @@ export async function PUT(
   }
 
   try {
-    const id = getInquiryId(params.id);
+    const { id: rawId } = await params;
+    const id = getInquiryId(rawId);
 
     if (!id) {
       return NextResponse.json(
@@ -38,25 +45,31 @@ export async function PUT(
       );
     }
 
-    const { status } = await req.json();
+    const body = await req.json() as {
+  status?: string;
+};
+
+const { status } = body;
 
     const allowedStatuses = [
       'new',
       'contacted',
       'viewing_scheduled',
-      'closed'
+      'closed',
     ];
 
-    if (!allowedStatuses.includes(status)) {
+   if (!status || !allowedStatuses.includes(status)) {
       return NextResponse.json(
         { error: 'Invalid inquiry status' },
         { status: 400 }
       );
     }
 
+    const prisma = await getPrisma();
+
     const inquiry = await prisma.inquiry.update({
       where: { id },
-      data: { status }
+      data: { status },
     });
 
     return NextResponse.json(inquiry);
@@ -80,7 +93,7 @@ export async function PUT(
 // DELETE /api/inquiries/[id] (admin only)
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: RouteContext
 ) {
   const admin = verifyAdminToken(req);
 
@@ -92,7 +105,8 @@ export async function DELETE(
   }
 
   try {
-    const id = getInquiryId(params.id);
+    const { id: rawId } = await params;
+    const id = getInquiryId(rawId);
 
     if (!id) {
       return NextResponse.json(
@@ -101,12 +115,14 @@ export async function DELETE(
       );
     }
 
+    const prisma = await getPrisma();
+
     await prisma.inquiry.delete({
-      where: { id }
+      where: { id },
     });
 
     return NextResponse.json({
-      message: 'Inquiry deleted successfully'
+      message: 'Inquiry deleted successfully',
     });
   } catch (err: any) {
     console.error('Delete inquiry error:', err);

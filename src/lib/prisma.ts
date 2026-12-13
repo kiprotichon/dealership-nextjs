@@ -1,12 +1,13 @@
 
+
 import { PrismaClient } from '@prisma/client';
+import { PrismaD1 } from '@prisma/adapter-d1';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
+export async function getPrisma() {
+  const { env } = await getCloudflareContext({ async: true });
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient();
+  const adapter = new PrismaD1(env.DB);
 
-globalForPrisma.prisma = prisma;
+  return new PrismaClient({ adapter });
+}

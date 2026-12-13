@@ -1,7 +1,10 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { verifyAdminToken } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
+
+export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,7 +17,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { currentPassword, newPassword } = await req.json();
+    const body = await req.json() as {
+  currentPassword?: string;
+  newPassword?: string;
+};
+
+const { currentPassword, newPassword } = body;
 
     if (!currentPassword || !newPassword) {
       return NextResponse.json(
@@ -30,10 +38,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const prisma = await getPrisma();
+
     const adminUser = await prisma.adminUser.findUnique({
-      where: {
-        id: admin.id,
-      },
+      where: { id: admin.id },
     });
 
     if (!adminUser) {
@@ -58,12 +66,8 @@ export async function POST(req: NextRequest) {
     const passwordHash = await bcrypt.hash(newPassword, 12);
 
     await prisma.adminUser.update({
-      where: {
-        id: admin.id,
-      },
-      data: {
-        passwordHash,
-      },
+      where: { id: admin.id },
+      data: { passwordHash },
     });
 
     return NextResponse.json({

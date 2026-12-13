@@ -1,0 +1,29 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dailybazaar",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+  "R2_PUBLIC_BASE_URL": "https://pub-8547e63a0e094190934deeb9a5ed0a14.r2.dev"
+},
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dailybazaar-db",
+      "database_id": "29edd0e2-94fa-4823-bc33-f691b4f08d70",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "IMAGES",
+      "bucket_name": "dailybazaar-images"
+    }
+  ]
+}

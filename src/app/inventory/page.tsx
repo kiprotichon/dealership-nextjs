@@ -1,5 +1,6 @@
+
 import Link from 'next/link';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
 import VehicleCard from '@/components/VehicleCard';
 import InventoryFilters from '@/components/InventoryFilters';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -74,8 +75,10 @@ function buildPageUrl(
 export default async function InventoryPage({
   searchParams,
 }: {
-  searchParams: InventorySearchParams;
+  searchParams: Promise<InventorySearchParams>;
 }) {
+  const params = await searchParams;
+
   const {
     q,
     make,
@@ -89,21 +92,19 @@ export default async function InventoryPage({
     transmission,
     condition,
     sort = 'newest',
-  } = searchParams;
+  } = params;
 
-  // Only accept known statuses so a bad URL can never break the query
-  const status = VALID_STATUSES.includes(searchParams.status ?? '')
-    ? (searchParams.status as string)
+  const status = VALID_STATUSES.includes(params.status ?? '')
+    ? (params.status as string)
     : 'available';
 
   const currentPage = Math.max(
     1,
-    validNumber(searchParams.page) || 1
+    validNumber(params.page) || 1
   );
 
   const conditions: any[] = [];
 
-  // Vehicle availability
   if (status !== 'any') {
     conditions.push({ status });
   }
@@ -119,18 +120,12 @@ export default async function InventoryPage({
     if (aliases) {
       conditions.push({
         OR: aliases.map((brand) => ({
-          make: {
-            equals: brand,
-            mode: 'insensitive',
-          },
+          make: { equals: brand },
         })),
       });
     } else {
       conditions.push({
-        make: {
-          equals: make,
-          mode: 'insensitive',
-        },
+        make: { equals: make },
       });
     }
   }
@@ -138,10 +133,7 @@ export default async function InventoryPage({
   // Model filter
   if (model) {
     conditions.push({
-      model: {
-        contains: model,
-        mode: 'insensitive',
-      },
+      model: { contains: model },
     });
   }
 
@@ -159,12 +151,8 @@ export default async function InventoryPage({
   if (minimumYear !== undefined || maximumYear !== undefined) {
     conditions.push({
       year: {
-        ...(minimumYear !== undefined
-          ? { gte: minimumYear }
-          : {}),
-        ...(maximumYear !== undefined
-          ? { lte: maximumYear }
-          : {}),
+        ...(minimumYear !== undefined ? { gte: minimumYear } : {}),
+        ...(maximumYear !== undefined ? { lte: maximumYear } : {}),
       },
     });
   }
@@ -176,12 +164,8 @@ export default async function InventoryPage({
   if (minimumPrice !== undefined || maximumPrice !== undefined) {
     conditions.push({
       price: {
-        ...(minimumPrice !== undefined
-          ? { gte: minimumPrice }
-          : {}),
-        ...(maximumPrice !== undefined
-          ? { lte: maximumPrice }
-          : {}),
+        ...(minimumPrice !== undefined ? { gte: minimumPrice } : {}),
+        ...(maximumPrice !== undefined ? { lte: maximumPrice } : {}),
       },
     });
   }
@@ -189,30 +173,21 @@ export default async function InventoryPage({
   // Fuel type
   if (fuelType) {
     conditions.push({
-      fuelType: {
-        equals: fuelType,
-        mode: 'insensitive',
-      },
+      fuelType: { equals: fuelType },
     });
   }
 
   // Transmission
   if (transmission) {
     conditions.push({
-      transmission: {
-        equals: transmission,
-        mode: 'insensitive',
-      },
+      transmission: { equals: transmission },
     });
   }
 
   // Condition
   if (condition) {
     conditions.push({
-      condition: {
-        equals: condition,
-        mode: 'insensitive',
-      },
+      condition: { equals: condition },
     });
   }
 
@@ -220,10 +195,7 @@ export default async function InventoryPage({
   if (q) {
     conditions.push({
       OR: ['make', 'model', 'description'].map((field) => ({
-        [field]: {
-          contains: q,
-          mode: 'insensitive',
-        },
+        [field]: { contains: q },
       })),
     });
   }
@@ -232,7 +204,9 @@ export default async function InventoryPage({
     ? { AND: conditions }
     : {};
 
-  // Total matching vehicles + makes currently in stock (for filter suggestions)
+  const prisma = await getPrisma();
+
+  // Total matching vehicles and available makes
   const [totalVehicles, makeRows] = await Promise.all([
     prisma.vehicle.count({ where }),
     prisma.vehicle.findMany({
@@ -258,8 +232,6 @@ export default async function InventoryPage({
     skip: (safePage - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
     include: {
-      // Prefer the primary photo, but fall back to any photo so a car
-      // without a flagged primary image still shows a picture
       images: {
         orderBy: { isPrimary: 'desc' },
         take: 1,
@@ -278,7 +250,6 @@ export default async function InventoryPage({
     <main className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
 
-        {/* Page heading */}
         <div className="mb-5 sm:mb-7">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-yellow-700">
             Daily Bazaar
@@ -293,15 +264,13 @@ export default async function InventoryPage({
           </p>
         </div>
 
-        {/* InventoryFilters renders the search bar, the filter sidebar / mobile
-            drawer, the sort dropdown AND the results below (as children). */}
         <InventoryFilters makes={makes}>
-          {/* Results summary */}
           <p className="mb-4 text-sm text-gray-600">
             <span className="font-semibold text-primary">
               {totalVehicles}{' '}
               {totalVehicles === 1 ? 'vehicle' : 'vehicles'} found
             </span>
+
             {totalPages > 1 && (
               <span className="ml-2 text-xs text-gray-500">
                 Showing {rangeStart}–{rangeEnd}
@@ -309,7 +278,6 @@ export default async function InventoryPage({
             )}
           </p>
 
-          {/* Vehicle cards */}
           {vehicles.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
               {vehicles.map((vehicle) => (
@@ -339,7 +307,6 @@ export default async function InventoryPage({
             </div>
           )}
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 pt-6">
               <p className="text-sm text-gray-600">
@@ -349,7 +316,7 @@ export default async function InventoryPage({
               <div className="flex items-center gap-2">
                 {safePage > 1 && (
                   <Link
-                    href={buildPageUrl(searchParams, safePage - 1)}
+                    href={buildPageUrl(params, safePage - 1)}
                     className="flex min-h-[44px] items-center gap-1 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-primary transition hover:border-yellow-500"
                   >
                     <ChevronLeft size={16} />
@@ -359,7 +326,7 @@ export default async function InventoryPage({
 
                 {safePage < totalPages && (
                   <Link
-                    href={buildPageUrl(searchParams, safePage + 1)}
+                    href={buildPageUrl(params, safePage + 1)}
                     className="flex min-h-[44px] items-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-800"
                   >
                     Next

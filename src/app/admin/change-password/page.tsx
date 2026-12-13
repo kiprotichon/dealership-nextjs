@@ -68,12 +68,14 @@ export default function ChangePasswordPage() {
         }),
       });
 
-      const data = await res.json();
+     const data: {
+  error?: string;
+} = await res.json();
 
-      if (!res.ok) {
-        toast.error(data.error || "Failed to change password");
-        return;
-      }
+if (!res.ok) {
+  toast.error(data.error || "Failed to change password");
+  return;
+}
 
       toast.success("Password changed successfully");
 

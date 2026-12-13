@@ -41,8 +41,8 @@ export default function EditVehiclePage() {
     if (!ready || !id) return;
 
     authFetch(`/api/vehicles/admin/all`)
-      .then(r => r.json())
-      .then((list: any[]) => {
+  .then(r => r.json() as Promise<any[]>)
+  .then((list) => {
         const v = list.find(x => String(x.id) === String(id));
 
         if (!v) {
@@ -111,8 +111,9 @@ export default function EditVehiclePage() {
         body: JSON.stringify(payload)
       });
 
-      const data = await res.json();
-
+      const data: {
+  error?: string;
+} = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Update failed');
       }

@@ -1,6 +1,7 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
 import VehicleGallery from '@/components/VehicleGallery';
 import InquiryForm from '@/components/InquiryForm';
 import SimilarVehicleImage from '@/components/SimilarVehicleImage';
@@ -23,13 +24,83 @@ function formatPrice(price: number | string) {
   return 'KSh ' + Number(price).toLocaleString('en-KE');
 }
 
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const prisma = await getPrisma();
+
+  const vehicle = await prisma.vehicle.findUnique({
+    where: { slug },
+    include: { images: true },
+  });
+
+  if (!vehicle) {
+    return {
+      title: 'Vehicle Not Found',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const name = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+  const price = `KSh ${Number(vehicle.price).toLocaleString('en-KE')}`;
+
+  const description = [
+    `${name} for sale in Kenya at Daily Bazaar, Ngong Road, Nairobi.`,
+    `Price: ${price}.`,
+    vehicle.mileage
+      ? `Mileage: ${vehicle.mileage.toLocaleString('en-KE')} km.`
+      : '',
+    vehicle.transmission
+      ? `Transmission: ${vehicle.transmission}.`
+      : '',
+    vehicle.condition ? `Condition: ${vehicle.condition}.` : '',
+    'Contact us to arrange a viewing or test drive.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .slice(0, 300);
+
+  const image = vehicle.images[0]?.imageUrl;
+
+  return {
+    title: `${name} for Sale in Kenya`,
+    description,
+    alternates: {
+      canonical: `/inventory/${vehicle.slug}`,
+    },
+    openGraph: {
+      type: 'website',
+      title: `${name} for Sale in Kenya | Daily Bazaar`,
+      description,
+      ...(image ? { images: [{ url: image, alt: name }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${name} for Sale in Kenya | Daily Bazaar`,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
+
+
 export default async function VehicleDetailPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
+  const { slug } = await params;
+  const prisma = await getPrisma();
   const vehicle = await prisma.vehicle.findUnique({
-    where: { slug: params.slug },
+  where: { slug },
     include: {
       images: true,
       features: true,
@@ -157,6 +228,55 @@ export default async function VehicleDetailPage({
     ? vehicle.images.map((image) => image.imageUrl)
     : ['/placeholder-car.jpg'];
 
+
+
+  const vehicleStructuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'Vehicle',
+    name: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
+    brand: {
+      '@type': 'Brand',
+      name: vehicle.make,
+    },
+    model: vehicle.model,
+    vehicleModelDate: String(vehicle.year),
+    ...(vehicle.mileage
+      ? {
+          mileageFromOdometer: {
+            '@type': 'QuantitativeValue',
+            value: vehicle.mileage,
+            unitCode: 'KMT',
+          },
+        }
+      : {}),
+    ...(vehicle.fuelType ? { fuelType: vehicle.fuelType } : {}),
+    ...(vehicle.transmission
+      ? { vehicleTransmission: vehicle.transmission }
+      : {}),
+    ...(vehicle.bodyType ? { bodyType: vehicle.bodyType } : {}),
+    ...(vehicle.description
+      ? { description: vehicle.description }
+      : {}),
+    image: imageUrls.filter((url) => url.startsWith('http')),
+    offers: {
+      '@type': 'Offer',
+      price: Number(vehicle.price),
+      priceCurrency: 'KES',
+      availability:
+        vehicle.status === 'available'
+          ? 'https://schema.org/InStock'
+          : vehicle.status === 'reserved'
+            ? 'https://schema.org/LimitedAvailability'
+            : 'https://schema.org/SoldOut',
+      seller: {
+        '@type': 'AutoDealer',
+        name: 'Daily Bazaar',
+        telephone: '+254715455098',
+      },
+    },
+  };
+
+
   const statusBadge =
     vehicle.status === 'available'
       ? 'bg-green-100 text-green-800'
@@ -225,6 +345,12 @@ export default async function VehicleDetailPage({
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-gray-50">
+            <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(vehicleStructuredData).replace(/</g, '\\u003c'),
+        }}
+      />
       <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
 
         {/* Breadcrumb */}

@@ -154,10 +154,13 @@ export default function InquiriesPage() {
         method: 'DELETE'
       });
 
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-        throw new Error(result?.error || 'Failed to delete inquiry.');
-      }
+     if (!response.ok) {
+  const result = await response.json().catch(() => null) as
+    | { error?: string }
+    | null;
+
+  throw new Error(result?.error || 'Failed to delete inquiry.');
+}
 
       setInquiries(current =>
         current.filter(item => item.id !== id)

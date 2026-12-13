@@ -16,7 +16,7 @@ import {
   Wallet,
 } from 'lucide-react';
 
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
 import VehicleCard from '@/components/VehicleCard';
 import SearchPanel from '@/components/SearchPanel';
 import BrandScroller from '@/components/brandscroller';
@@ -112,6 +112,8 @@ const faqs = [
 ];
 
 export default async function HomePage() {
+  const prisma = await getPrisma();
+
   const [vehicles, featuredVehicles, latestVehicles] =
     await Promise.all([
       prisma.vehicle.findMany({
@@ -398,7 +400,7 @@ export default async function HomePage() {
                 {latestVehicles.map((vehicle) => (
                   <VehicleCard
                     key={vehicle.slug}
-                    v={{ ...vehicle, price: vehicle.price.toNumber() }}
+                    v={{ ...vehicle, price: Number(vehicle.price) }}
                   />
                 ))}
               </div>
@@ -488,82 +490,157 @@ export default async function HomePage() {
 {/* =====================================================
     DAILY BAZAAR SHOWROOM GALLERY
 ===================================================== */}
-<section className="bg-gray-50 py-20">
+
+<section className="relative overflow-hidden bg-[#0b0b0b] py-20 sm:py-28">
   <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
 
-    <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-      <div>
-        <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#b58b00]">
-          A closer look
-        </p>
+    {/* Section heading */}
+    <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div className="max-w-2xl">
+        <div className="mb-5 flex items-center gap-3">
+          <span className="h-px w-10 bg-[#f0bc00]" />
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#f0bc00]">
+            Experience Daily Bazaar
+          </p>
+        </div>
 
-        <h2 className="mt-3 text-3xl font-black sm:text-4xl">
-          Welcome to Daily Bazaar
+        <h2 className="text-4xl font-black leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+          More Than Cars.
+          <span className="block text-[#f0bc00]">
+            It's an Experience.
+          </span>
         </h2>
 
-        <p className="mt-4 max-w-xl leading-7 text-gray-500">
-          Get to know our dealership, explore our vehicle collection
-          and plan your visit to our Nairobi showroom.
+        <p className="mt-5 max-w-xl text-base leading-8 text-gray-400">
+          Discover our showroom, explore our collection and experience
+          a better way to buy your next vehicle.
         </p>
       </div>
 
       <Link
         href="/contact"
-        className="inline-flex items-center gap-2 font-bold hover:text-[#b58b00]"
+        className="inline-flex w-fit items-center gap-3 rounded-full border border-[#f0bc00]/50 px-6 py-3 text-sm font-bold text-white transition hover:bg-[#f0bc00] hover:text-black"
       >
-        Visit our showroom
-        <ArrowRight size={18} />
+        Visit Our Showroom
+        <ArrowRight size={17} />
       </Link>
     </div>
 
+    {/* Gallery cards */}
     <div className="grid gap-5 md:grid-cols-3">
 
-      {/* Placeholder 1: Showroom */}
-      <div className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex h-64 flex-col items-center justify-center bg-gradient-to-br from-[#171717] to-[#393021] text-center text-white transition duration-300 group-hover:brightness-110">
-          
-         
-        </div>
-        <div className="p-5">
-          <h3 className="font-bold">Our Showroom</h3>
-          <p className="mt-2 text-sm text-gray-500">
-            Visit Daily Bazaar in Nairobi and meet our team.
-          </p>
-        </div>
-      </div>
+      {/* Card 1 */}
+      <Link
+        href="/contact"
+        className="group relative isolate h-[390px] overflow-hidden rounded-2xl border border-white/10 bg-[#202020] sm:h-[440px]"
+      >
+        <Image
+          src="/gallery/showroom.jpg"
+          alt="Daily Bazaar showroom in Nairobi"
+          fill
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="object-cover transition duration-700 group-hover:scale-110"
+        />
 
-      {/* Placeholder 2: Vehicles */}
-      <div className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex h-64 flex-col items-center justify-center bg-gradient-to-br from-[#282828] to-[#51400c] text-center text-white transition duration-300 group-hover:brightness-110">
-         
-       
-        </div>
-        <div className="p-5">
-          <h3 className="font-bold">Explore Our Collection</h3>
-          <p className="mt-2 text-sm text-gray-500">
-            Discover vehicles available in our inventory.
-          </p>
-        </div>
-      </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
 
-      {/* Placeholder 3: Customer experience */}
-      <div className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex h-64 flex-col items-center justify-center bg-gradient-to-br from-[#171717] to-[#403c32] text-center text-white transition duration-300 group-hover:brightness-110">
-        
-        
+        <div className="absolute left-6 top-6 rounded-full border border-white/20 bg-black/40 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-md">
+          01 — Our Location
         </div>
-        <div className="p-5">
-          <h3 className="font-bold">Your Visit Matters</h3>
-          <p className="mt-2 text-sm text-gray-500">
-            We are ready to help you take the next step.
-          </p>
 
+        <div className="absolute inset-x-0 bottom-0 p-7">
+          <h3 className="text-2xl font-black text-white sm:text-3xl">
+            Our Showroom
+          </h3>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-gray-300">
+            Find us on Ngong Road, Nairobi. Come meet our team and explore our dealership.
+          </p>
+          <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#f0bc00]">
+            Plan Your Visit <ArrowRight size={16} />
+          </span>
         </div>
-      </div>
+      </Link>
+
+      {/* Card 2 */}
+      <Link
+        href="/inventory"
+        className="group relative isolate h-[390px] overflow-hidden rounded-2xl border border-white/10 bg-[#202020] sm:h-[440px]"
+      >
+        <Image
+          src="/gallery/vehicles.jpg"
+          alt="Quality vehicles available at Daily Bazaar Kenya"
+          fill
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="object-cover transition duration-700 group-hover:scale-110"
+        />
+
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
+
+        <div className="absolute left-6 top-6 rounded-full border border-white/20 bg-black/40 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-md">
+          02 — Our Collection
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 p-7">
+          <h3 className="text-2xl font-black text-white sm:text-3xl">
+            Exceptional Vehicles
+          </h3>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-gray-300">
+            Explore our carefully selected range of new and foreign-used vehicles.
+          </p>
+          <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#f0bc00]">
+            Explore Inventory <ArrowRight size={16} />
+          </span>
+        </div>
+      </Link>
+
+      {/* Card 3 */}
+      <Link
+        href="/contact"
+        className="group relative isolate h-[390px] overflow-hidden rounded-2xl border border-white/10 bg-[#202020] sm:h-[440px]"
+      >
+        <Image
+          src="/gallery/customer-experience.jpg"
+          alt="Customer experience at Daily Bazaar dealership"
+          fill
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="object-cover transition duration-700 group-hover:scale-110"
+        />
+
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
+
+        <div className="absolute left-6 top-6 rounded-full border border-white/20 bg-black/40 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-md">
+          03 — Our Promise
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 p-7">
+          <h3 className="text-2xl font-black text-white sm:text-3xl">
+            Driven by Trust
+          </h3>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-gray-300">
+            From your first enquiry to your next drive, we're here to help.
+          </p>
+          <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#f0bc00]">
+            Talk to Our Team <ArrowRight size={16} />
+          </span>
+        </div>
+      </Link>
 
     </div>
+
+    {/* Bottom brand statement */}
+    <div className="mt-12 flex flex-col justify-between gap-4 border-t border-white/10 pt-7 sm:flex-row sm:items-center">
+      <p className="text-sm font-medium tracking-wide text-gray-400">
+        DAILY BAZAAR <span className="mx-2 text-[#f0bc00]">/</span>
+        SMART DEALS EVERY DAY.
+      </p>
+      <p className="text-xs uppercase tracking-[0.2em] text-gray-500">
+        BUY. SELL. DRIVE.
+      </p>
+    </div>
+
   </div>
 </section>
+
 
       {/* =====================================================
           HOW TO BUY
