@@ -3,26 +3,38 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { verifyAdminToken } from "@/lib/auth";
 import { getPrisma } from "@/lib/prisma";
+import { verifySameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  // Reject cross-origin requests.
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: "Invalid request origin" },
+      { status: 403 }
+    );
+  }
+
   try {
     const admin = verifyAdminToken(req);
 
     if (!admin) {
       return NextResponse.json(
         { error: "Unauthorized" },
-        { status: 401 }
+        {
+          status: 401,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
     const body = await req.json() as {
-  currentPassword?: string;
-  newPassword?: string;
-};
+      currentPassword?: string;
+      newPassword?: string;
+    };
 
-const { currentPassword, newPassword } = body;
+    const { currentPassword, newPassword } = body;
 
     if (!currentPassword || !newPassword) {
       return NextResponse.json(
@@ -34,6 +46,13 @@ const { currentPassword, newPassword } = body;
     if (newPassword.length < 8) {
       return NextResponse.json(
         { error: "New password must be at least 8 characters" },
+        { status: 400 }
+      );
+    }
+
+    if (currentPassword === newPassword) {
+      return NextResponse.json(
+        { error: "New password must be different from current password" },
         { status: 400 }
       );
     }
@@ -70,10 +89,15 @@ const { currentPassword, newPassword } = body;
       data: { passwordHash },
     });
 
-    return NextResponse.json({
-      success: true,
-      message: "Password changed successfully",
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Password changed successfully",
+      },
+      {
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   } catch (error) {
     console.error("Change password error:", error);
 

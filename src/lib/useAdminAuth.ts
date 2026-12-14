@@ -1,42 +1,69 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 
 export function useAdminAuth() {
   const router = useRouter();
-  const [token, setToken] = useState<string | null>(null);
+  const pathname = usePathname();
+  const isLoginPage = pathname === '/admin/login';
+
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem('admin_token');
-    if (!stored) {
-      router.push('/admin/login');
+    if (isLoginPage) {
+      setReady(true);
       return;
     }
-    setToken(stored);
-    setReady(true);
-  }, [router]);
 
-  function logout() {
-    localStorage.removeItem('admin_token');
-    router.push('/admin/login');
+    let active = true;
+
+    async function checkSession() {
+      try {
+        const response = await fetch('/api/auth/me', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+        });
+
+        if (!response.ok) {
+          router.replace('/admin/login');
+          return;
+        }
+
+        if (active) {
+          setReady(true);
+        }
+      } catch {
+        router.replace('/admin/login');
+      }
+    }
+
+    checkSession();
+
+    return () => {
+      active = false;
+    };
+  }, [isLoginPage, router]);
+
+  async function logout() {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+    } finally {
+      router.replace('/admin/login');
+    }
   }
 
   function authFetch(url: string, options: RequestInit = {}) {
-  if (!token) {
-    router.push('/admin/login');
-    return Promise.reject(new Error('Authentication required'));
+    return fetch(url, {
+      ...options,
+      credentials: 'same-origin',
+    });
   }
 
-  return fetch(url, {
-    ...options,
-    headers: {
-      ...(options.headers || {}),
-      Authorization: `Bearer ${token}`
-    }
-  });
-}
-
-  return { token, ready, logout, authFetch };
+  return { ready, logout, authFetch };
 }

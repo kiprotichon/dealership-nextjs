@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPrisma } from '@/lib/prisma';
 import { verifyAdminToken } from '@/lib/auth';
 import { makeSlug } from '@/lib/slug';
-
+import { verifySameOrigin } from '@/lib/security';
 export const runtime = 'nodejs';
 
 // GET /api/vehicles (public)
@@ -57,6 +57,13 @@ export async function GET(req: NextRequest) {
 
 // POST /api/vehicles (admin only)
 export async function POST(req: NextRequest) {
+
+  if (!verifySameOrigin(req)) {
+  return NextResponse.json(
+    { error: 'Invalid request origin' },
+    { status: 403 }
+  );
+}
   const admin = verifyAdminToken(req);
 
   if (!admin) {

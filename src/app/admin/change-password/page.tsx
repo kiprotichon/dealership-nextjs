@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -10,7 +11,6 @@ const toast = {
 
 export default function ChangePasswordPage() {
   const router = useRouter();
-
   const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
@@ -26,7 +26,7 @@ export default function ChangePasswordPage() {
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (form.newPassword !== form.confirmPassword) {
@@ -40,16 +40,7 @@ export default function ChangePasswordPage() {
     }
 
     if (form.currentPassword === form.newPassword) {
-      toast.error(
-        "New password must be different from your current password"
-      );
-      return;
-    }
-
-    const token = localStorage.getItem("admin_token");
-
-    if (!token) {
-      router.push("/admin/login");
+      toast.error("New password must be different from your current password");
       return;
     }
 
@@ -58,9 +49,9 @@ export default function ChangePasswordPage() {
     try {
       const res = await fetch("/api/admin/change-password", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           currentPassword: form.currentPassword,
@@ -68,14 +59,16 @@ export default function ChangePasswordPage() {
         }),
       });
 
-     const data: {
-  error?: string;
-} = await res.json();
+      const data = (await res.json()) as { error?: string };
 
-if (!res.ok) {
-  toast.error(data.error || "Failed to change password");
-  return;
-}
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to change password");
+      }
 
       toast.success("Password changed successfully");
 
@@ -88,7 +81,9 @@ if (!res.ok) {
       router.push("/admin/dashboard");
     } catch (error) {
       console.error("Change password error:", error);
-      toast.error("Something went wrong");
+      toast.error(
+        error instanceof Error ? error.message : "Something went wrong"
+      );
     } finally {
       setLoading(false);
     }
@@ -96,9 +91,7 @@ if (!res.ok) {
 
   return (
     <div className="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow">
-      <h1 className="text-2xl font-bold mb-6">
-        Change Password
-      </h1>
+      <h1 className="text-2xl font-bold mb-6">Change Password</h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>

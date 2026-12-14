@@ -2,6 +2,8 @@
 import jwt from 'jsonwebtoken';
 import { NextRequest } from 'next/server';
 
+export const ADMIN_COOKIE_NAME = 'dailybazaar_admin';
+
 export interface AdminTokenPayload {
   id: number;
   email: string;
@@ -16,7 +18,7 @@ export function signAdminToken(payload: AdminTokenPayload) {
 
   return jwt.sign(payload, secret, {
     expiresIn: '2d',
-    algorithm: 'HS256'
+    algorithm: 'HS256',
   });
 }
 
@@ -30,19 +32,16 @@ export function verifyAdminToken(
     return null;
   }
 
-  const header = req.headers.get('authorization');
+  // Prefer the HttpOnly cookie.
+  const cookieToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
 
-  if (!header || !header.startsWith('Bearer ')) {
-    return null;
-  }
-
-  const token = header.slice(7).trim();
+ const token = cookieToken;
 
   if (!token) return null;
 
   try {
     const decoded = jwt.verify(token, secret, {
-      algorithms: ['HS256']
+      algorithms: ['HS256'],
     });
 
     if (
@@ -58,7 +57,7 @@ export function verifyAdminToken(
 
     return {
       id: decoded.id,
-      email: decoded.email
+      email: decoded.email,
     };
   } catch {
     return null;

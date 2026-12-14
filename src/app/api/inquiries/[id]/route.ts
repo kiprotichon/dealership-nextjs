@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPrisma } from '@/lib/prisma';
 import { verifyAdminToken } from '@/lib/auth';
+import { verifySameOrigin } from '@/lib/security';
 
 export const runtime = 'nodejs';
 
@@ -25,6 +26,13 @@ export async function PUT(
   req: NextRequest,
   { params }: RouteContext
 ) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: 'Invalid request origin' },
+      { status: 403 }
+    );
+  }
+
   const admin = verifyAdminToken(req);
 
   if (!admin) {
@@ -46,10 +54,10 @@ export async function PUT(
     }
 
     const body = await req.json() as {
-  status?: string;
-};
+      status?: string;
+    };
 
-const { status } = body;
+    const { status } = body;
 
     const allowedStatuses = [
       'new',
@@ -58,7 +66,7 @@ const { status } = body;
       'closed',
     ];
 
-   if (!status || !allowedStatuses.includes(status)) {
+    if (!status || !allowedStatuses.includes(status)) {
       return NextResponse.json(
         { error: 'Invalid inquiry status' },
         { status: 400 }
@@ -95,6 +103,13 @@ export async function DELETE(
   req: NextRequest,
   { params }: RouteContext
 ) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: 'Invalid request origin' },
+      { status: 403 }
+    );
+  }
+
   const admin = verifyAdminToken(req);
 
   if (!admin) {

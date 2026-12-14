@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { useAdminAuth } from '@/lib/useAdminAuth';
+
 import {
   LayoutDashboard,
   CarFront,
@@ -30,30 +32,17 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
+  
 
-  const [ready, setReady] = useState(false);
+  const { ready, logout: logoutAdmin } = useAdminAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Login page must never show the admin layout/sidebar
   const isLoginPage = pathname === '/admin/login';
 
-  // Protect all admin pages except the login page
-  useEffect(() => {
-    if (isLoginPage) {
-      setReady(true);
-      return;
-    }
 
-    const token = localStorage.getItem('admin_token');
 
-    if (!token) {
-      router.replace('/admin/login');
-      return;
-    }
-
-    setReady(true);
-  }, [isLoginPage, router]);
+   
 
   // Close mobile menu when navigating
   useEffect(() => {
@@ -80,11 +69,8 @@ export default function AdminLayout({
   }, [menuOpen]);
 
   function logout() {
-    localStorage.removeItem('admin_token');
-    setReady(false);
-    router.replace('/admin/login');
-  }
-
+  void logoutAdmin();
+}
   /*
    * Login page:
    * Render ONLY the login page.

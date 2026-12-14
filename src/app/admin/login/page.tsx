@@ -21,13 +21,17 @@ export default function AdminLoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       });
-      const data: {
+   const data: {
   error?: string;
-  token?: string;
+  admin?: {
+    id: number;
+    email: string;
+  };
 } = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Login failed');
-localStorage.setItem('admin_token', data.token!);
-router.push('/admin/dashboard');
+
+if (!res.ok) throw new Error(data.error || 'Login failed');
+
+router.replace('/admin/dashboard');
     } catch (err: any) {
       setError(err.message);
     }

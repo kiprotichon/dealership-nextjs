@@ -1,0 +1,116 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "@node-minify/terser": {
+      "name": "@node-minify/terser",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        "terser"
+      ],
+      "effects": [
+        "@opennextjs/aws"
+      ],
+      "range": "6.1.0 - 11.0.0",
+      "nodes": [
+        "node_modules/@node-minify/terser"
+      ],
+      "fixAvailable": {
+        "name": "@opennextjs/cloudflare",
+        "version": "0.2.1",
+        "isSemVerMajor": true
+      }
+    },
+    "@opennextjs/aws": {
+      "name": "@opennextjs/aws",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        "@node-minify/terser"
+      ],
+      "effects": [
+        "@opennextjs/cloudflare"
+      ],
+      "range": "*",
+      "nodes": [
+        "node_modules/@opennextjs/aws"
+      ],
+      "fixAvailable": {
+        "name": "@opennextjs/cloudflare",
+        "version": "0.2.1",
+        "isSemVerMajor": true
+      }
+    },
+    "@opennextjs/cloudflare": {
+      "name": "@opennextjs/cloudflare",
+      "severity": "moderate",
+      "isDirect": true,
+      "via": [
+        "@opennextjs/aws"
+      ],
+      "effects": [],
+      "range": ">=0.3.0",
+      "nodes": [
+        "node_modules/@opennextjs/cloudflare"
+      ],
+      "fixAvailable": {
+        "name": "@opennextjs/cloudflare",
+        "version": "0.2.1",
+        "isSemVerMajor": true
+      }
+    },
+    "terser": {
+      "name": "terser",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1251040,
+          "name": "terser",
+          "dependency": "terser",
+          "title": "Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+          "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-540"
+          ],
+          "cvss": {
+            "score": 5.3,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+          },
+          "range": ">=5.0.0 <5.51.3"
+        }
+      ],
+      "effects": [
+        "@node-minify/terser"
+      ],
+      "range": "5.0.0 - 5.51.2",
+      "nodes": [
+        "node_modules/terser"
+      ],
+      "fixAvailable": {
+        "name": "@opennextjs/cloudflare",
+        "version": "0.2.1",
+        "isSemVerMajor": true
+      }
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 4,
+      "high": 0,
+      "critical": 0,
+      "total": 4
+    },
+    "dependencies": {
+      "prod": 77,
+      "dev": 427,
+      "optional": 103,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 539
+    }
+  }
+}
